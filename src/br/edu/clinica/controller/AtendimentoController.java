@@ -1,7 +1,9 @@
 package br.edu.clinica.controller;
 
+import br.edu.clinica.iterator.Prioridade;
 import br.edu.clinica.model.*;
 import br.edu.clinica.service.*;
+import br.edu.clinica.strategy.*;
 import br.edu.clinica.view.ConsoleView;
 
 import java.time.LocalDateTime;
@@ -17,7 +19,7 @@ public class AtendimentoController {
     private final EstrategiaAtendimentoService estrategiaService = new EstrategiaAtendimentoService();
 
     public void registrarConsulta(){
-        view.titulo("Command — Registrar/Alterar/Cancelar");
+        view.titulo("Command - Registrar/Alterar/Cancelar");
         var p = new Paciente("Ana", "000.111.222-33");
         var m = new Medico("Carlos", "CRM-1234", "Clínico");
         var c = new Consulta(p, m, LocalDateTime.now().plusDays(1));
@@ -29,44 +31,56 @@ public class AtendimentoController {
     }
 
     public void encaminharPaciente(){
-        view.titulo("Chain of Responsibility — Encaminhamento");
+        view.titulo("Chain of Responsibility - Encaminhamento");
         var p = new Paciente("Bruno", "111.222.333-44");
         encaminhamentoService.encaminhar(p);
         view.linha();
     }
 
     public void listarPacientesFila(){
-        view.titulo("Iterator — Fila de Pacientes");
-        filaService.adicionar(new Paciente("Clara","222"));
-        filaService.adicionar(new Paciente("Diego","333"));
+        view.titulo("Iterator - Fila de Pacientes");
+        filaService.adicionar(new Paciente("Clara","222"), Prioridade.NORMAL);
+        filaService.adicionar(new Paciente("Diego","333"), Prioridade.EMERGENCIA);
+        filaService.adicionar(new Paciente("Elena","444"), Prioridade.PREFERENCIAL);
+        filaService.adicionar(new Paciente("Fabio","555"), Prioridade.NORMAL);
         filaService.listar();
+        filaService.listarPorPrioridade();
         view.linha();
     }
 
     public void historicoProntuario(){
-        view.titulo("Memento — Histórico / Desfazer");
+        view.titulo("Memento - Histórico / Desfazer");
         prontuarioService.escrever("Entrada 1: sinais vitais estáveis");
         prontuarioService.escrever("Entrada 2: prescrição adicionada");
-        prontuarioService.desfazer(); // restaura Entrada 1 (placeholder)
+        prontuarioService.desfazer();
         view.linha();
     }
 
     public void fluxoEstadosConsulta(){
-        view.titulo("State — Ciclo de Vida da Consulta");
+        view.titulo("State - Ciclo de Vida da Consulta");
         var c = new Consulta(new Paciente("Eva","444"), new Medico("Marta","CRM-4321","Pediatra"),
                 LocalDateTime.now().plusHours(3));
         estadoService.avancar(c);
         estadoService.avancar(c);
         estadoService.cancelar(c);
+
+        var cancelada = new Consulta(c.getPaciente(), c.getMedico(), c.getDataHora());
+        estadoService.cancelar(cancelada);
         view.linha();
     }
 
     public void atendimentoComEstrategia(){
-        view.titulo("Strategy — Modos de Atendimento");
+        view.titulo("Strategy - Modos de Atendimento");
         var p = new Paciente("Igor","555");
-        estrategiaService.atenderPresencial(p);
-        estrategiaService.atenderTelemedicina(p);
-        estrategiaService.atenderEmergencia(p);
+
+        estrategiaService.setEstrategia(new AtendimentoPresencial());
+        estrategiaService.atender(p);
+
+        estrategiaService.setEstrategia(new AtendimentoTelemedicina());
+        estrategiaService.atender(p);
+
+        estrategiaService.setEstrategia(new AtendimentoEmergencia());
+        estrategiaService.atender(p);
         view.linha();
     }
 }
